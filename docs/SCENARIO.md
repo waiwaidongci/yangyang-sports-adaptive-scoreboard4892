@@ -18,3 +18,15 @@
 | 12 | `bind-display-controller` | HTTP 409 |
 | 13 | `read-decision-receipt` | 业务成功 |
 | 14 | `sample-outcomes` | 业务成功 |
+
+## 下一场候选准入场景
+
+反馈驱动的赛段准入（甲颁奖单次延迟、其余赛段稳定；乙全场无事故但为旧固件）使用独立场景：
+
+```sh
+python3 -m service --db state/admission.sqlite3 demo --scenario fixtures/admission-demo.json
+```
+
+32 步覆盖建版、绑定、帧、按赛段决策与反馈、甲仅退出颁奖的裁决、乙旧固件人工兜底、
+准入签发/重试/原编号回读、同编号异输入 409、别名回读与不落库预览。裁决口径、截止与
+不可变语义见 [ADMISSION.md](ADMISSION.md)，回归见 `tests/test_admission.py`。

@@ -8,6 +8,8 @@
 
 `stage-scoreboard-program` 接收源清单并隔离坏行。`activate-scoreboard-program` 发布候选；`bind-display-controller` 注册来源；`ingest-scoreboard-frame` 保存按时间排序的上游快照。`choose-announcement-output` 会按活跃版本和当前来源生成排序及线上回执。`record-announcement-result` 将结果写回到原曝光。导出样本保留待报告、超过窗口未报告和已标注的区别。受信采集端提交同一时间基准的秒值。`decision-preview` 可供运营核对候选输入，再决定是否进入实际流量。
 
+`prepare-next-session-admission` 增加反馈驱动的下一场候选准入：按赛段计划和截止时刻汇总反馈与帧证据，逐赛段给出可播显示端及依据。单赛段单次延迟只把该端退出该赛段，不做全场停用，并在裁决中交代全场停用的容量与兜底代价；跨赛段或重复延迟才升级全场停用。截止时刻之后到达的记录不进入本次准入，留待下一编号、更晚截止的准入生效。准入编号签发时保存完整依据快照，同编号重试只回读原文档（`reused`），晚到记录不能改写它；回读动作 `read-admission-receipt` 按原编号返回原依据。缺所需提示、帧龄或音频延时逾时、容量不足的显示端不得入选；旧固件无法证明声画同步，只允许带人工值守的兜底层级。详见 `docs/ADMISSION.md`。
+
 ## 边界与退化
 
 - 旧固件无法证明声画同步，只允许人工台兜底。

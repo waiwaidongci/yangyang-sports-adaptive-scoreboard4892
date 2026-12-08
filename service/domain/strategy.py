@@ -95,6 +95,8 @@ def preview(data):
 
 LABELS = ('announcement_read', 'announcement_delayed')
 WINDOW = 100
+# A frame older than this is never ready evidence (DOMAIN.md boundary).
+HARD_FRAME_AGE_MS = 1500
 SHADOW = False
 ACTIONS = dict(stage='stage-scoreboard-program', publish='activate-scoreboard-program', bind='bind-display-controller',
                observe='ingest-scoreboard-frame', decide='choose-announcement-output', feedback='record-announcement-result')
@@ -125,28 +127,96 @@ def context(data):
             'max_lag': integer_field(data,'max_lag_ms',5000), 'cue': identifier(data['cue'],'cue')}
 
 
-def suitability(item, state, ask):
-    if ask['channel'] not in item['channels'] or item['height'] < ask['reading_distance'] * 2:
-        return None
-    if ask['requires_audio'] and not item['audio']:
-        return None
+def technical_evaluation(item, state, ask):
+    """Evaluate every hard gate for one endpoint against one segment context.
+
+    Returns the same strength/reason/capacity verdict as :func:`suitability`
+    plus a stable ``failures`` code list and per-gate evidence so callers
+    (including next-session admission) can explain why an endpoint was kept
+    or rejected.  The legacy/manual fallback path is the sanctioned exception
+    for firmware that cannot prove cues or audio/video sync.
+    """
+    gates = []
+
+    def check(code, passed, detail=None):
+        gates.append({'gate': code, 'passed': bool(passed), 'detail': detail})
+        return bool(passed)
+
+    channel_ok = check('channel', ask['channel'] in item['channels'],
+                       {'required': ask['channel'], 'available': item['channels']})
+    height_needed = ask['reading_distance'] * 2
+    height_ok = check('height', item['height'] >= height_needed,
+                      {'height': item['height'], 'required': height_needed})
+    audio_cap_ok = check('audio_capability', (not ask['requires_audio']) or item['audio'],
+                         {'requires_audio': ask['requires_audio'], 'audio': item['audio']})
     capacity = item['caption_columns'] // max(6, ask['reading_distance'] // 4)
-    if capacity < ask['entries'] or state['state'] == 'disabled':
-        return None
+    capacity_ok = check('capacity', capacity >= ask['entries'],
+                        {'capacity_entries': capacity, 'required_entries': ask['entries'],
+                         'caption_columns': item['caption_columns'],
+                         'distance_divisor': max(6, ask['reading_distance'] // 4)})
+    enabled_ok = check('source_enabled', state['state'] != 'disabled', {'source_state': state['state']})
+    failures = [gate['gate'] for gate in gates if not gate['passed']]
+    if failures:
+        return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                'tier': None, 'gates': gates, 'failures': failures}
+
     if state['state'] != 'fresh':
-        if not item['manual'] or item['static_brightness'] < ask['min_nits']:
-            return None
-        return (10, 'manual_' + state['state'], capacity)
+        manual_ok = check('manual_fallback',
+                          item['manual'] and item['static_brightness'] >= ask['min_nits'],
+                          {'manual': item['manual'], 'static_brightness': item['static_brightness'],
+                           'min_nits': ask['min_nits'], 'source_state': state['state']})
+        if not manual_ok:
+            return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                    'tier': None, 'gates': gates, 'failures': ['manual_fallback']}
+        return {'eligible': True, 'strength': 10, 'reason': 'manual_' + state['state'],
+                'capacity': capacity, 'tier': 'manual_fallback', 'gates': gates, 'failures': []}
+
     live = state['values']
-    if not live['online'] or live['brightness'] < ask['min_nits']:
-        return None
+    online_ok = check('online', bool(live['online']), {'playable': live['online']})
+    brightness_ok = check('brightness', live['brightness'] >= ask['min_nits'],
+                          {'measured_nits': live['brightness'], 'min_nits': ask['min_nits']})
+    if not online_ok or not brightness_ok:
+        return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                'tier': None, 'gates': gates,
+                'failures': [code for code, ok in (('online', online_ok), ('brightness', brightness_ok)) if not ok]}
+
     if live['frame_age_ms'] is None:
-        return (20, 'manual_legacy', capacity) if item['manual'] else None
-    if live['frame_age_ms'] > 1500 or ask['cue'] not in live['verified_cues']:
+        # Schema 1 legacy controller: connectivity/brightness only, no sync or
+        # cue proof.  It may serve only as a staffed manual fallback.
+        legacy_ok = check('legacy_manual', item['manual'],
+                          {'schema': state.get('schema'), 'manual': item['manual']})
+        if not legacy_ok:
+            return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                    'tier': None, 'gates': gates, 'failures': ['legacy_without_manual']}
+        return {'eligible': True, 'strength': 20, 'reason': 'manual_legacy', 'capacity': capacity,
+                'tier': 'legacy_manual', 'gates': gates, 'failures': []}
+
+    age_ok = check('frame_age', live['frame_age_ms'] <= HARD_FRAME_AGE_MS,
+                   {'frame_age_ms': live['frame_age_ms'], 'limit_ms': HARD_FRAME_AGE_MS})
+    cue_ok = check('cue', ask['cue'] in live['verified_cues'],
+                    {'required_cue': ask['cue'], 'verified_cues': live['verified_cues']})
+    if not age_ok or not cue_ok:
+        return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                'tier': None, 'gates': gates,
+                'failures': [code for code, ok in (('frame_age', age_ok), ('cue', cue_ok)) if not ok]}
+
+    lag_ok = check('audio_sync', (not ask['requires_audio']) or live['audio_lag_ms'] <= ask['max_lag'],
+                   {'audio_sync_ms': live['audio_lag_ms'], 'max_lag_ms': ask['max_lag'],
+                    'requires_audio': ask['requires_audio']})
+    if not lag_ok:
+        return {'eligible': False, 'strength': None, 'reason': None, 'capacity': capacity,
+                'tier': None, 'gates': gates, 'failures': ['audio_sync']}
+
+    return {'eligible': True, 'strength': 100 - live['frame_age_ms'] / 100,
+            'reason': 'verified_frame', 'capacity': capacity, 'tier': 'verified',
+            'gates': gates, 'failures': []}
+
+
+def suitability(item, state, ask):
+    evaluated = technical_evaluation(item, state, ask)
+    if not evaluated['eligible']:
         return None
-    if ask['requires_audio'] and live['audio_lag_ms'] > ask['max_lag']:
-        return None
-    return (100 - live['frame_age_ms'] / 100, 'verified_frame', capacity)
+    return evaluated['strength'], evaluated['reason'], evaluated['capacity']
 
 
 def select(active, ask, sources, history, bucket):

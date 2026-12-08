@@ -45,12 +45,13 @@ service/             业务服务包
     dispatch.py        Issue reproducible online decisions, manage leases, and gate shadow promotion.
     editions.py        Prepare an immutable candidate edition and compare-and-swap its active head.
     events.py          Attribute feedback and report bounded samples by publication epoch.
+    admission.py       Feedback-driven next-session candidate admission by segment and deadline.
     live_sources.py    Keep an ordered live feed with quarantined payloads and source binding epochs.
     strategy.py        Decision inputs, operator previews, and the service-specific policy.
     workflow.py        Wire the operator's actions to publication, input, and exposure transactions.
 tests/               领域规则、持久化、HTTP 与 CLI 的回归测试
-fixtures/            演示步骤及可复用业务示例输入
-docs/                API、运维与业务操作步骤
+fixtures/            演示步骤及可复用业务示例输入（admission-demo.json 为准入 A/B 场景）
+docs/                API、运维与业务操作步骤（ADMISSION.md 为准入说明与甲/乙裁决）
 examples/            可执行的 HTTP 请求样例
 Dockerfile           Python 3.11.2 slim 镜像构建
 compose.yaml         本机 API 服务、健康检查和 SQLite 命名卷
@@ -63,4 +64,7 @@ Makefile             test、demo 和 run 快捷命令
 
 - [HTTP 接口](docs/API.md)与[HTTP 示例请求](examples/actions.http)
 - [端到端演示](docs/SCENARIO.md)
+- [下一场候选准入（反馈驱动、赛段/截止、甲/乙裁决）](docs/ADMISSION.md)
 - [备份与恢复](docs/OPERATIONS.md)
+
+准入 A/B 场景可单独播放：`python3 -m service --db state/admission.sqlite3 demo --scenario fixtures/admission-demo.json`。

@@ -151,3 +151,50 @@ Content-Type: application/json
   "max_lag_ms": 250,
   "cue": "last-lap"
 }
+
+###
+
+# 8. Feedback-driven next-session admission: prepare by segment and deadline.
+#    Retrying with the same admission_id returns the original snapshot
+#    ("reused": true); records received after "deadline" never enter it.
+POST {{base}}/v1/actions/prepare-next-session-admission
+Content-Type: application/json
+
+{
+  "admission_id": "adm-next-1",
+  "scope": "river-track",
+  "session": "next-meet",
+  "deadline": 180,
+  "segments": [
+    {"segment": "opening", "cue": "open-cue", "channel": "lap", "reading_distance": 28,
+     "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+    {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+     "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+  ]
+}
+
+###
+
+# 9. Read back the immutable original basis by admission number.
+POST {{base}}/v1/actions/read-admission-receipt
+Content-Type: application/json
+
+{
+  "admission_id": "adm-next-1"
+}
+
+###
+
+# 10. Non-persisting operator preview of the same admission computation.
+POST {{base}}/v1/actions/preview-next-session-admission
+Content-Type: application/json
+
+{
+  "admission_id": "adm-preview-1",
+  "scope": "river-track",
+  "deadline": 180,
+  "segments": [
+    {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+     "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+  ]
+}

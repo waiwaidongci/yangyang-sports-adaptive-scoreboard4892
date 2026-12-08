@@ -1,0 +1,294 @@
+[
+  {
+    "action": "stage-scoreboard-program",
+    "data": {
+      "name": "admission-demo-roster",
+      "baseline": "board-b",
+      "ttl": 120,
+      "entries": [
+        {
+          "key": "board-a",
+          "label": "A modern ceremony display",
+          "channels": ["track", "ceremony"],
+          "height": 90,
+          "caption_columns": 120,
+          "audio": true,
+          "manual": false,
+          "static_brightness": 3000
+        },
+        {
+          "key": "board-b",
+          "label": "B older legacy display",
+          "channels": ["track", "ceremony"],
+          "height": 70,
+          "caption_columns": 56,
+          "audio": true,
+          "manual": true,
+          "static_brightness": 1700
+        }
+      ]
+    },
+    "expect": {"edition": 1, "accepted": 2}
+  },
+  {
+    "action": "activate-scoreboard-program",
+    "data": {"edition": 1, "epoch": 0, "at": 80},
+    "expect": {"edition": 1, "epoch": 1}
+  },
+  {
+    "action": "bind-display-controller",
+    "data": {"scope": "river-track", "key": "board-a", "expected_generation": 0, "at": 90},
+    "expect": {"generation": 1, "enabled": true}
+  },
+  {
+    "action": "bind-display-controller",
+    "data": {"scope": "river-track", "key": "board-b", "expected_generation": 0, "at": 90},
+    "expect": {"generation": 1, "enabled": true}
+  },
+  {
+    "action": "ingest-scoreboard-frame",
+    "data": {
+      "scope": "river-track", "key": "board-a", "generation": 1, "sequence": 1, "at": 95,
+      "schema": 2,
+      "payload": {
+        "playable": true, "measured_nits": 2600, "audio_sync_ms": 80, "frame_age_ms": 120,
+        "cues": ["open-cue", "race-cue", "close-cue", "awards-cue"]
+      }
+    },
+    "expect": {"recorded": "usable", "sequence": 1}
+  },
+  {
+    "action": "ingest-scoreboard-frame",
+    "data": {
+      "scope": "river-track", "key": "board-b", "generation": 1, "sequence": 1, "at": 95,
+      "schema": 1,
+      "payload": {"connected": true, "nits": 1900}
+    },
+    "expect": {"recorded": "usable"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 100, "receipt": "adm-exp-a-opening",
+      "discipline": "opening", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "open-cue"
+    },
+    "expect": {"selected": "board-a", "epoch": 1}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-a-opening", "event": "ev-adm-a-opening", "at": 102, "received": 104,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-a", "label": "announcement_read"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 105, "receipt": "adm-exp-a-race",
+      "discipline": "race", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "race-cue"
+    },
+    "expect": {"selected": "board-a"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-a-race", "event": "ev-adm-a-race", "at": 107, "received": 109,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-a"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 110, "receipt": "adm-exp-a-closing",
+      "discipline": "closing", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "close-cue"
+    },
+    "expect": {"selected": "board-a"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-a-closing", "event": "ev-adm-a-closing", "at": 112, "received": 114,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-a"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 115, "receipt": "adm-exp-a-awards",
+      "discipline": "awards", "channel": "ceremony", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "awards-cue"
+    },
+    "expect": {"selected": "board-a"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-a-awards", "event": "ev-adm-a-awards", "at": 117, "received": 119,
+             "label": "announcement_delayed"},
+    "expect": {"recorded": true, "item": "board-a", "label": "announcement_delayed"}
+  },
+  {
+    "action": "bind-display-controller",
+    "data": {"scope": "river-track", "key": "board-a", "expected_generation": 1, "at": 120,
+             "enabled": false},
+    "expect": {"generation": 2, "enabled": false}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 125, "receipt": "adm-exp-b-opening",
+      "discipline": "opening", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "open-cue"
+    },
+    "expect": {"selected": "board-b"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-b-opening", "event": "ev-adm-b-opening", "at": 127, "received": 129,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-b"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 130, "receipt": "adm-exp-b-race",
+      "discipline": "race", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "race-cue"
+    },
+    "expect": {"selected": "board-b"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-b-race", "event": "ev-adm-b-race", "at": 132, "received": 134,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-b"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 135, "receipt": "adm-exp-b-closing",
+      "discipline": "closing", "channel": "track", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "close-cue"
+    },
+    "expect": {"selected": "board-b"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-b-closing", "event": "ev-adm-b-closing", "at": 137, "received": 139,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-b"}
+  },
+  {
+    "action": "choose-announcement-output",
+    "data": {
+      "scope": "river-track", "at": 140, "receipt": "adm-exp-b-awards",
+      "discipline": "awards", "channel": "ceremony", "reading_distance": 28, "entries": 5,
+      "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250, "cue": "awards-cue"
+    },
+    "expect": {"selected": "board-b"}
+  },
+  {
+    "action": "record-announcement-result",
+    "data": {"receipt": "adm-exp-b-awards", "event": "ev-adm-b-awards", "at": 142, "received": 144,
+             "label": "announcement_read"},
+    "expect": {"recorded": true, "item": "board-b"}
+  },
+  {
+    "action": "bind-display-controller",
+    "data": {"scope": "river-track", "key": "board-a", "expected_generation": 2, "at": 145,
+             "enabled": true},
+    "expect": {"generation": 3, "enabled": true}
+  },
+  {
+    "action": "ingest-scoreboard-frame",
+    "data": {
+      "scope": "river-track", "key": "board-a", "generation": 3, "sequence": 1, "at": 150,
+      "schema": 2,
+      "payload": {
+        "playable": true, "measured_nits": 2600, "audio_sync_ms": 80, "frame_age_ms": 120,
+        "cues": ["open-cue", "race-cue", "close-cue", "awards-cue"]
+      }
+    },
+    "expect": {"recorded": "usable"}
+  },
+  {
+    "action": "prepare-next-session-admission",
+    "data": {
+      "admission_id": "adm-demo-1",
+      "scope": "river-track",
+      "session": "next-meet",
+      "deadline": 180,
+      "segments": [
+        {"segment": "opening", "cue": "open-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "race", "cue": "race-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "closing", "cue": "close-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+      ]
+    },
+    "expect": {"reused": false, "admission_id": "adm-demo-1", "status": "issued"}
+  },
+  {
+    "action": "prepare-next-session-admission",
+    "data": {
+      "admission_id": "adm-demo-1",
+      "scope": "river-track",
+      "session": "next-meet",
+      "deadline": 180,
+      "segments": [
+        {"segment": "opening", "cue": "open-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "race", "cue": "race-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "closing", "cue": "close-cue", "channel": "track", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250},
+        {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+      ]
+    },
+    "expect": {"reused": true, "admission_id": "adm-demo-1"}
+  },
+  {
+    "action": "read-admission-receipt",
+    "data": {"admission_id": "adm-demo-1"},
+    "expect": {"read_back": true, "admission_id": "adm-demo-1"}
+  },
+  {
+    "action": "prepare-next-session-admission",
+    "data": {
+      "admission_id": "adm-demo-1",
+      "scope": "river-track",
+      "session": "next-meet",
+      "deadline": 181,
+      "segments": [
+        {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+      ]
+    },
+    "error": 409
+  },
+  {
+    "action": "read-admission",
+    "data": {"admission": "adm-demo-1"},
+    "expect": {"admission_id": "adm-demo-1", "read_back": true}
+  },
+  {
+    "action": "admission-history",
+    "data": {"scope": "river-track"}
+  },
+  {
+    "action": "preview-next-session-admission",
+    "data": {
+      "admission_id": "adm-demo-preview",
+      "scope": "river-track",
+      "deadline": 180,
+      "segments": [
+        {"segment": "awards", "cue": "awards-cue", "channel": "ceremony", "reading_distance": 28,
+         "entries": 5, "requires_audio": true, "min_nits": 1500, "max_lag_ms": 250}
+      ]
+    },
+    "expect": {"preview": true, "admission_id": "adm-demo-preview"}
+  }
+]
